@@ -95,6 +95,7 @@ const filePicker = new FilePicker(options);
 | **showBranding**  | boolean  | No       | Show StackOne footer on the file picker, it is defaulted to true.                                                         |
 | **folderSelectionEnabled**   | boolean  | No       | Enable the selection of folders on the unified and native pickers.                                             |
 | **driveSelectionEnabled**     | boolean  | No       | Enable the selection of drives on the unified and native pickers.                                             |
+| **pickerMode**    | 'unified' \| 'native' | No | Picker implementation mode. Defaults to StackOne's hosted unified picker when omitted (or server-configured default); pass `'native'` to opt into Google's native Drive Picker when configured. |
 | **onFilesPicked** | function | No       | Called when files are selected.                                                                                           |
 | **onOpen()**      | function | No       | Called when the file picker is opened.                                                                                    |
 | **onClose()**     | function | No       | Called every time the file picker is closed regardless of whether a file has been picked or not.                          |

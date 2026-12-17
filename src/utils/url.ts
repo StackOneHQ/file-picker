@@ -1,3 +1,5 @@
+import type { FilePickerMode } from '../types';
+
 export const createUrl = (
     baseUrl: string,
     sessionToken: string,
@@ -7,6 +9,7 @@ export const createUrl = (
     showBranding?: boolean,
     folderSelectionEnabled?: boolean,
     driveSelectionEnabled?: boolean,
+    pickerMode?: FilePickerMode,
 ) => {
     const url = new URL(baseUrl);
     url.searchParams.set('token', sessionToken);
@@ -22,6 +25,11 @@ export const createUrl = (
     if (apiUrl && validateApiUrl(apiUrl)) {
         url.searchParams.set('apiUrl', btoa(apiUrl));
     }
+
+    if (pickerMode === 'unified' || pickerMode === 'native') {
+        url.searchParams.set('pickerMode', pickerMode);
+    }
+
     return url.toString();
 };
 

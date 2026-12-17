@@ -1,4 +1,4 @@
-import { Drive, File, FilePickerOptions, Folder } from './types';
+import type { Drive, File, FilePickerMode, FilePickerOptions, Folder } from './types';
 import { createIFrameInDocument } from './utils/dom';
 import { createUrl } from './utils/url';
 
@@ -13,6 +13,7 @@ export class FilePicker {
     #fields?: string[];
     #folderSelectionEnabled = false;
     #driveSelectionEnabled = false;
+    #pickerMode?: FilePickerMode;
     #onFilesPicked: (data: {
         files?: File[];
         folders?: Folder[];
@@ -33,6 +34,7 @@ export class FilePicker {
             showBranding,
             folderSelectionEnabled,
             driveSelectionEnabled,
+            pickerMode,
             onFilesPicked,
             onClose,
             onOpen,
@@ -47,6 +49,8 @@ export class FilePicker {
         this.#showBranding = showBranding ?? true;
         this.#folderSelectionEnabled = folderSelectionEnabled ?? false;
         this.#driveSelectionEnabled = driveSelectionEnabled ?? false;
+        this.#pickerMode =
+            pickerMode === 'unified' || pickerMode === 'native' ? pickerMode : undefined;
         this.#onFilesPicked = onFilesPicked ?? (() => {});
         this.#onClose = onClose ?? (() => {});
         this.#onOpen = onOpen ?? (() => {});
@@ -87,6 +91,7 @@ export class FilePicker {
             this.#showBranding,
             this.#folderSelectionEnabled,
             this.#driveSelectionEnabled,
+            this.#pickerMode,
         );
         this.#iframe.src = url;
     }

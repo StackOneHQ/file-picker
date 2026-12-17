@@ -19,6 +19,8 @@ export type Drive = {
     createdAt?: string;
 };
 
+export type FilePickerMode = 'unified' | 'native';
+
 export interface FilePickerOptions {
     sessionToken: string;
     containerId?: string;
@@ -28,6 +30,7 @@ export interface FilePickerOptions {
     showBranding?: boolean;
     folderSelectionEnabled?: boolean;
     driveSelectionEnabled?: boolean;
+    pickerMode?: FilePickerMode;
     onFilesPicked?: (data: {
         files?: File[];
         folders?: Folder[];
