@@ -19,7 +19,10 @@ export type Drive = {
     createdAt?: string;
 };
 
-export type FilePickerMode = 'unified' | 'native';
+export const FILE_PICKER_MODES = ['unified', 'native'] as const;
+export type FilePickerMode = (typeof FILE_PICKER_MODES)[number];
+export const isFilePickerMode = (value: unknown): value is FilePickerMode =>
+    typeof value === 'string' && (FILE_PICKER_MODES as readonly string[]).includes(value);
 
 export interface FilePickerOptions {
     sessionToken: string;

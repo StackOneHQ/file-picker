@@ -1,4 +1,11 @@
-import type { Drive, File, FilePickerMode, FilePickerOptions, Folder } from './types';
+import {
+    type Drive,
+    type File,
+    type FilePickerMode,
+    type FilePickerOptions,
+    type Folder,
+    isFilePickerMode,
+} from './types';
 import { createIFrameInDocument } from './utils/dom';
 import { createUrl } from './utils/url';
 
@@ -49,8 +56,7 @@ export class FilePicker {
         this.#showBranding = showBranding ?? true;
         this.#folderSelectionEnabled = folderSelectionEnabled ?? false;
         this.#driveSelectionEnabled = driveSelectionEnabled ?? false;
-        this.#pickerMode =
-            pickerMode === 'unified' || pickerMode === 'native' ? pickerMode : undefined;
+        this.#pickerMode = isFilePickerMode(pickerMode) ? pickerMode : undefined;
         this.#onFilesPicked = onFilesPicked ?? (() => {});
         this.#onClose = onClose ?? (() => {});
         this.#onOpen = onOpen ?? (() => {});

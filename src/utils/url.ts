@@ -1,4 +1,4 @@
-import type { FilePickerMode } from '../types';
+import { type FilePickerMode, isFilePickerMode } from '../types';
 
 export const createUrl = (
     baseUrl: string,
@@ -26,7 +26,7 @@ export const createUrl = (
         url.searchParams.set('apiUrl', btoa(apiUrl));
     }
 
-    if (pickerMode === 'unified' || pickerMode === 'native') {
+    if (isFilePickerMode(pickerMode)) {
         url.searchParams.set('pickerMode', pickerMode);
     }
 
