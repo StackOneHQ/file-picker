@@ -13,8 +13,11 @@ export class FilePicker {
     #containerId: string | null;
     #sessionToken: string;
     #baseUrl: string;
+    #expectedOrigin: string;
     #apiUrl: string;
     #iframe: HTMLIFrameElement | null = null;
+    #win: Window | null = null;
+    #isOpen = false;
     #isListenerAttached = false;
     #showBranding = true;
     #fields?: string[];
@@ -51,7 +54,14 @@ export class FilePicker {
         this.#containerId = containerId ?? null;
         this.#sessionToken = sessionToken;
         this.#fields = fields;
-        this.#baseUrl = baseUrl ?? 'https://app.stackone.com';
+        this.#baseUrl = (baseUrl ?? 'https://app.stackone.com').replace(/\/+$/, '');
+        this.#expectedOrigin = (() => {
+            try {
+                return new URL(this.#baseUrl).origin;
+            } catch {
+                return this.#baseUrl;
+            }
+        })();
         this.#apiUrl = apiUrl ?? 'https://api.stackone.com';
         this.#showBranding = showBranding ?? true;
         this.#folderSelectionEnabled = folderSelectionEnabled ?? false;
@@ -76,11 +86,13 @@ export class FilePicker {
         }
 
         if (!this.#isListenerAttached) {
+            this.#win = win;
             win.addEventListener('message', this.#handleMessage);
             this.#isListenerAttached = true;
         }
 
         this.#iframe = createIFrameInDocument(rootElement);
+        this.#isOpen = true;
         const contentWindow = this.#iframe.contentWindow;
 
         if (!contentWindow) {
@@ -109,15 +121,27 @@ export class FilePicker {
         }
 
         if (this.#isListenerAttached) {
-            window.removeEventListener('message', this.#handleMessage);
+            (this.#win ?? window).removeEventListener('message', this.#handleMessage);
             this.#isListenerAttached = false;
+            this.#win = null;
         }
 
+        this.#isOpen = false;
         this.#onClose?.();
     }
 
+    #closeIfOpen() {
+        if (this.#isOpen) {
+            this.close();
+        }
+    }
+
     #handleMessage = (event: MessageEvent) => {
-        if (event.origin !== this.#baseUrl) {
+        if (event.origin !== this.#expectedOrigin) {
+            return;
+        }
+
+        if (!event.data || typeof event.data !== 'object') {
             return;
         }
 
@@ -126,19 +150,19 @@ export class FilePicker {
                 this.#onOpen?.();
                 break;
             case 'FILE_PICKER_CLOSED':
-                this.close();
+                this.#closeIfOpen();
                 break;
             case 'FILE_PICKER_FILES_SELECTED':
                 this.#onFilesPicked(event.data.payload);
-                this.close();
+                this.#closeIfOpen();
                 break;
             case 'FILE_PICKER_CANCELLED':
                 this.#onCancel?.();
-                this.close();
+                this.#closeIfOpen();
                 break;
             case 'FILE_PICKER_ERROR':
                 this.#onError?.(event.data.payload);
-                this.close();
+                this.#closeIfOpen();
                 break;
         }
     };
