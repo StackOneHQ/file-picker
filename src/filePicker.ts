@@ -20,7 +20,7 @@ export class FilePicker {
     #containerId: string | null;
     #sessionToken: string;
     #baseUrl: string;
-    #expectedOrigin: string;
+    #expectedOrigin: string | null;
     #apiUrl: string;
     #iframe: HTMLIFrameElement | null = null;
     #win: Window | null = null;
@@ -76,9 +76,13 @@ export class FilePicker {
         this.#baseUrl = (baseUrl ?? 'https://app.stackone.com').replace(/\/+$/, '');
         this.#expectedOrigin = (() => {
             try {
-                return new URL(this.#baseUrl).origin;
+                const parsed = new URL(this.#baseUrl);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+                    return null;
+                }
+                return parsed.origin === 'null' ? null : parsed.origin;
             } catch {
-                return this.#baseUrl;
+                return null;
             }
         })();
         this.#apiUrl = apiUrl ?? 'https://api.stackone.com';
@@ -143,6 +147,14 @@ export class FilePicker {
         const contentWindow = this.#iframe.contentWindow;
 
         if (!contentWindow) {
+            this.#iframe.remove();
+            this.#iframe = null;
+            if (this.#isListenerAttached) {
+                (this.#win ?? window).removeEventListener('message', this.#handleMessage);
+                this.#isListenerAttached = false;
+                this.#win = null;
+            }
+            this.#isOpen = false;
             const error = 'Failed to open stackone file picker: iframe content window not found';
             throw new Error(error);
         }
@@ -173,7 +185,11 @@ export class FilePicker {
     }
 
     #handleMessage = (event: MessageEvent) => {
-        if (event.origin !== this.#expectedOrigin) {
+        if (!this.#expectedOrigin || event.origin !== this.#expectedOrigin) {
+            return;
+        }
+
+        if (this.#iframe?.contentWindow && event.source !== this.#iframe.contentWindow) {
             return;
         }
 

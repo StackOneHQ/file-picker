@@ -96,17 +96,19 @@ const filePicker = new FilePicker(options);
 | **folderSelectionEnabled**   | boolean  | No       | Enable the selection of folders on the unified and native pickers.                                             |
 | **driveSelectionEnabled**     | boolean  | No       | Enable the selection of drives on the unified and native pickers.                                             |
 | **pickerMode**    | 'unified' \| 'native' | No | Optional picker implementation override. When omitted, no parameter is sent and StackOne applies the server-configured default (StackOne's hosted unified picker for legacy Google Drive). Pass `'native'` to opt into Google's native Drive Picker when native Google Picker credentials are configured on the account; if native credentials are not configured, the picker falls back to `'unified'`. |
-| **allowedFileTypes** | string[] | No | Optional list of MIME types or semantic categories (`'docs'`, `'sheets'`, `'slides'`, `'pdf'`, `'images'`, `'folders'`). Values are trimmed, lowercased, deduplicated, and sent as a comma-separated `allowedFileTypes` query parameter; empty or invalid entries are ignored. |
+| **allowedFileTypes** | string[] | No | Optional list of MIME types or semantic categories (`'docs'`, `'sheets'`, `'slides'`, `'pdf'`, `'images'`, `'folders'`) honored by supporting unified and native pickers. Values are trimmed, lowercased, deduplicated, and sent as a comma-separated `allowedFileTypes` query parameter. Capped at 50 entries, 128 characters per entry, and 2048 URL-encoded characters total; empty entries, entries containing commas, control characters, or unpaired surrogates, and entries that exceed the caps are ignored. |
 | **maxItems**      | number   | No       | Optional positive safe integer cap on selectable items. Invalid values (`<= 0`, floats, `NaN`, `Infinity`) are ignored and omitted. |
-| **mineOnly**      | boolean  | No       | Optional filter to default to items owned by the connected account. Omitted when not provided. |
-| **hideTitleBar**  | boolean  | No       | Optional flag to hide the picker header/title bar for compact embeds. Omitted when not provided. |
-| **locale**        | string   | No       | Optional trimmed non-empty locale string (e.g. `'en-US'`, `'fr'`). Invalid or oversized values are ignored and omitted. |
+| **mineOnly**      | boolean  | No       | Optional filter to default to items owned by the connected account (supporting unified and native pickers). Omitted when not provided; pass `false` explicitly only to send `mineOnly=false` instead of using the server default. |
+| **hideTitleBar**  | boolean  | No       | Optional flag to hide the picker header/title bar for compact embeds (supporting unified and native pickers). Omitted when not provided; pass `false` explicitly to send `hideTitleBar=false`. |
+| **locale**        | string   | No       | Optional trimmed non-empty BCP 47-like locale string (1-35 chars, e.g. `'en-US'`, `'fr'`). Invalid or oversized values are ignored and omitted. |
 | **defaultView**   | 'list' \| 'grid' | No | Optional initial view mode (`'list'` or `'grid'`). Omitted when not provided (defaults to `'list'` on the server); invalid values are ignored. |
 | **onFilesPicked** | function | No       | Called when files are selected.                                                                                           |
 | **onOpen()**      | function | No       | Called when the file picker is opened.                                                                                    |
 | **onClose()**     | function | No       | Called every time the file picker is closed regardless of whether a file has been picked or not.                          |
 | **onCancel()**    | function | No       | Called when the file picker is closed without a file being selected.                                                      |
 | **onError()**     | function | No       | Called when the file picker has an error.                                                                                 |
+
+> **Note:** `open()` throws synchronously if the final embedded picker URL exceeds 8192 characters (including `sessionToken`, `fields`, and optional parameters).
 
 ### Callback Data Structure
 When you get the callback from the `onFilesPicked` function, you will receive an object that may contain one or more of the following properties based on what was selected:

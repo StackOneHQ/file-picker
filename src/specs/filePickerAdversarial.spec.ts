@@ -40,7 +40,7 @@ describe('#FilePicker adversarial & edge-case suite', () => {
                 getElementById: vi.fn().mockReturnValue(mockRootElement),
                 createElement: vi.fn().mockReturnValue(mockIFrame),
             },
-            origin: 'https://kinfolk.example.com',
+            origin: 'https://myapp.example.com',
             addEventListener: vi.fn((_type: string, cb: (event: MessageEvent) => void) => {
                 listeners.push(cb);
             }),
@@ -64,7 +64,7 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         }
     };
 
-    it('accepts messages when baseUrl has a trailing slash', () => {
+    it('accepts messages when baseUrl has a trailing slash and normalizes pathname', () => {
         const onFilesPicked = vi.fn();
         const picker = new FilePicker({
             sessionToken: 'tok',
@@ -73,15 +73,56 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         });
 
         picker.open(mockWindow as unknown as Window & typeof globalThis);
+        expect(new URL(mockIFrame.src).pathname).toBe('/embedded/files_picker');
         emit({
             origin: 'https://app.stackone.com',
+            source: mockIFrame.contentWindow as unknown as MessageEventSource,
             data: { type: 'FILE_PICKER_FILES_SELECTED', payload: { files: [{ id: '1' }] } },
         });
 
         expect(onFilesPicked).toHaveBeenCalledWith({ files: [{ id: '1' }] });
     });
 
-    it('ignores null, primitive, and foreign-origin postMessages without throwing', () => {
+    it('derives expected origin cleanly for baseUrl with path, default port, and uppercase host', () => {
+        const onOpen = vi.fn();
+        const picker = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'HTTPS://APP.STACKONE.COM:443/subpath/',
+            onOpen,
+        });
+
+        picker.open(mockWindow as unknown as Window & typeof globalThis);
+        emit({
+            origin: 'https://app.stackone.com',
+            source: mockIFrame.contentWindow as unknown as MessageEventSource,
+            data: { type: 'FILE_PICKER_OPENED' },
+        });
+
+        expect(onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects messages when baseUrl produces an opaque or non-http(s) origin', () => {
+        for (const badBaseUrl of ['localhost:3000', 'file:///tmp/picker', 'data:text/html,hi']) {
+            const onFilesPicked = vi.fn();
+            const picker = new FilePicker({
+                sessionToken: 'tok',
+                baseUrl: badBaseUrl,
+                onFilesPicked,
+            });
+
+            picker.open(mockWindow as unknown as Window & typeof globalThis);
+            emit({
+                origin: 'null',
+                source: mockIFrame.contentWindow as unknown as MessageEventSource,
+                data: { type: 'FILE_PICKER_FILES_SELECTED', payload: { files: [{ id: '1' }] } },
+            });
+            picker.close();
+
+            expect(onFilesPicked).not.toHaveBeenCalled();
+        }
+    });
+
+    it('ignores null, primitive, foreign-origin, and foreign-source postMessages without throwing', () => {
         const onFilesPicked = vi.fn();
         const picker = new FilePicker({
             sessionToken: 'tok',
@@ -91,18 +132,36 @@ describe('#FilePicker adversarial & edge-case suite', () => {
 
         picker.open(mockWindow as unknown as Window & typeof globalThis);
         expect(() => {
-            emit({ origin: 'https://app.stackone.com', data: null });
-            emit({ origin: 'https://app.stackone.com', data: undefined });
-            emit({ origin: 'https://app.stackone.com', data: 'string-noise' });
+            emit({
+                origin: 'https://app.stackone.com',
+                source: mockIFrame.contentWindow as unknown as MessageEventSource,
+                data: null,
+            });
+            emit({
+                origin: 'https://app.stackone.com',
+                source: mockIFrame.contentWindow as unknown as MessageEventSource,
+                data: undefined,
+            });
+            emit({
+                origin: 'https://app.stackone.com',
+                source: mockIFrame.contentWindow as unknown as MessageEventSource,
+                data: 'string-noise',
+            });
             emit({
                 origin: 'https://evil.example.com',
+                source: mockIFrame.contentWindow as unknown as MessageEventSource,
                 data: { type: 'FILE_PICKER_FILES_SELECTED', payload: { files: [{ id: 'x' }] } },
+            });
+            emit({
+                origin: 'https://app.stackone.com',
+                source: {} as unknown as MessageEventSource,
+                data: { type: 'FILE_PICKER_FILES_SELECTED', payload: { files: [{ id: 'y' }] } },
             });
         }).not.toThrow();
         expect(onFilesPicked).not.toHaveBeenCalled();
     });
 
-    it('fires onClose only once when onFilesPicked synchronously calls picker.close()', () => {
+    it('fires onClose only once when callbacks synchronously call picker.close()', () => {
         const onClose = vi.fn();
         const ref: { picker?: FilePicker } = {};
         const picker = new FilePicker({
@@ -116,10 +175,89 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         picker.open(mockWindow as unknown as Window & typeof globalThis);
         emit({
             origin: 'https://app.stackone.com',
+            source: mockIFrame.contentWindow as unknown as MessageEventSource,
             data: { type: 'FILE_PICKER_FILES_SELECTED', payload: { files: [{ id: '1' }] } },
         });
 
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('handles FILE_PICKER_CLOSED, FILE_PICKER_CANCELLED, and FILE_PICKER_ERROR cleanly', () => {
+        const onClose1 = vi.fn();
+        const picker1 = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+            onClose: onClose1,
+        });
+        picker1.open(mockWindow as unknown as Window & typeof globalThis);
+        emit({
+            origin: 'https://app.stackone.com',
+            source: mockIFrame.contentWindow as unknown as MessageEventSource,
+            data: { type: 'FILE_PICKER_CLOSED' },
+        });
+        expect(onClose1).toHaveBeenCalledTimes(1);
+
+        const onCancel = vi.fn();
+        const onClose2 = vi.fn();
+        const picker2 = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+            onCancel: () => {
+                onCancel();
+                picker2.close();
+            },
+            onClose: onClose2,
+        });
+        picker2.open(mockWindow as unknown as Window & typeof globalThis);
+        emit({
+            origin: 'https://app.stackone.com',
+            source: mockIFrame.contentWindow as unknown as MessageEventSource,
+            data: { type: 'FILE_PICKER_CANCELLED' },
+        });
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onClose2).toHaveBeenCalledTimes(1);
+
+        const onError = vi.fn();
+        const onClose3 = vi.fn();
+        const err = new Error('boom');
+        const picker3 = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+            onError: (e) => {
+                onError(e);
+                picker3.close();
+            },
+            onClose: onClose3,
+        });
+        picker3.open(mockWindow as unknown as Window & typeof globalThis);
+        emit({
+            origin: 'https://app.stackone.com',
+            source: mockIFrame.contentWindow as unknown as MessageEventSource,
+            data: { type: 'FILE_PICKER_ERROR', payload: err },
+        });
+        expect(onError).toHaveBeenCalledWith(err);
+        expect(onClose3).toHaveBeenCalledTimes(1);
+    });
+
+    it('cleans up iframe and listener when contentWindow is missing so open() can be retried', () => {
+        const picker = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+        });
+
+        mockIFrame.contentWindow = null as unknown as Record<string, never>;
+        expect(() => picker.open(mockWindow as unknown as Window & typeof globalThis)).toThrow(
+            /iframe content window not found/,
+        );
+        expect(mockIFrame.remove).toHaveBeenCalledTimes(1);
+        expect(mockWindow.removeEventListener).toHaveBeenCalledTimes(1);
+        expect(listeners).toHaveLength(0);
+
+        mockIFrame.contentWindow = {};
+        expect(() =>
+            picker.open(mockWindow as unknown as Window & typeof globalThis),
+        ).not.toThrow();
+        expect(listeners).toHaveLength(1);
     });
 
     it('removes the message listener from the same custom window passed to open()', () => {

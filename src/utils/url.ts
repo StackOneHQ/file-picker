@@ -22,6 +22,27 @@ const hasControlChars = (value: string): boolean => {
     return false;
 };
 
+const hasLoneSurrogate = (value: string): boolean => {
+    for (let i = 0; i < value.length; i++) {
+        const code = value.charCodeAt(i);
+        if (code >= 0xd800 && code <= 0xdbff) {
+            const next = value.charCodeAt(i + 1);
+            if (next >= 0xdc00 && next <= 0xdfff) {
+                i++;
+                continue;
+            }
+            return true;
+        }
+        if (code >= 0xdc00 && code <= 0xdfff) {
+            return true;
+        }
+    }
+    return false;
+};
+
+const serializedQueryValueLength = (value: string): number =>
+    new URLSearchParams([['x', value]]).toString().length - 2;
+
 export const normalizeAllowedFileTypes = (allowedFileTypes: unknown): string[] => {
     if (!Array.isArray(allowedFileTypes)) {
         return [];
@@ -29,7 +50,6 @@ export const normalizeAllowedFileTypes = (allowedFileTypes: unknown): string[] =
 
     const seen = new Set<string>();
     const result: string[] = [];
-    let encodedLength = 0;
 
     for (const raw of allowedFileTypes) {
         if (result.length >= MAX_ALLOWED_FILE_TYPES) {
@@ -45,20 +65,19 @@ export const normalizeAllowedFileTypes = (allowedFileTypes: unknown): string[] =
             normalized.length > MAX_ALLOWED_FILE_TYPE_LENGTH ||
             normalized.includes(',') ||
             hasControlChars(normalized) ||
+            hasLoneSurrogate(normalized) ||
             seen.has(normalized)
         ) {
             continue;
         }
 
-        const nextEncodedLength =
-            encodedLength + (result.length > 0 ? 1 : 0) + encodeURIComponent(normalized).length;
-        if (nextEncodedLength > MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH) {
-            break;
+        const candidate = result.length > 0 ? `${result.join(',')},${normalized}` : normalized;
+        if (serializedQueryValueLength(candidate) > MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH) {
+            continue;
         }
 
         seen.add(normalized);
         result.push(normalized);
-        encodedLength = nextEncodedLength;
     }
 
     return result;

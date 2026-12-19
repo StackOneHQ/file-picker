@@ -39,7 +39,10 @@ export interface FilePickerOptions {
     folderSelectionEnabled?: boolean;
     driveSelectionEnabled?: boolean;
     pickerMode?: FilePickerMode;
-    /** MIME types or semantic categories (e.g. `'docs'`, `'sheets'`, `'slides'`, `'pdf'`, `'images'`, `'folders'`). */
+    /**
+     * MIME types or semantic categories (e.g. `'docs'`, `'sheets'`, `'slides'`, `'pdf'`, `'images'`, `'folders'`).
+     * Capped at 50 entries, 128 chars per entry, and 2048 URL-encoded chars total; invalid entries (empty, commas, control chars, or unpaired surrogates) are ignored.
+     */
     allowedFileTypes?: string[];
     /** Positive integer cap on the number of items that can be selected. */
     maxItems?: number;

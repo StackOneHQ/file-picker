@@ -4,7 +4,6 @@ export type {
     File,
     FilePickerMode,
     FilePickerOptions,
-    FilePickerUrlOptions,
     FilePickerView,
     Folder,
 } from './types';

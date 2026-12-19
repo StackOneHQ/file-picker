@@ -252,10 +252,13 @@ describe('#url', () => {
                 expect(parsedUrl.searchParams.has('defaultView')).toBe(false);
             });
 
-            it('throws when the final URL exceeds MAX_URL_LENGTH', () => {
-                const hugeToken = 'x'.repeat(MAX_URL_LENGTH);
+            it('allows URLs up to MAX_URL_LENGTH and throws at MAX_URL_LENGTH + 1', () => {
+                const baseline = createUrl(baseUrl, '', origin);
+                const exactFitToken = 'x'.repeat(MAX_URL_LENGTH - baseline.length);
+                expect(createUrl(baseUrl, exactFitToken, origin)).toHaveLength(MAX_URL_LENGTH);
 
-                expect(() => createUrl(baseUrl, hugeToken, origin)).toThrow(
+                const overflowToken = `${exactFitToken}x`;
+                expect(() => createUrl(baseUrl, overflowToken, origin)).toThrow(
                     /exceeds maximum allowed length/,
                 );
             });
@@ -276,6 +279,8 @@ describe('#url', () => {
                     'slides,sheets',
                     'bad\u0000type',
                     'bad\u007ftype',
+                    '\uD83D',
+                    'bad\uDC00surrogate',
                     123 as unknown as string,
                     'a'.repeat(MAX_ALLOWED_FILE_TYPE_LENGTH + 1),
                     'images',
@@ -298,17 +303,17 @@ describe('#url', () => {
                 expect(result[result.length - 1]).toBe(`t${MAX_ALLOWED_FILE_TYPES - 1}`);
             });
 
-            it('caps total encoded parameter length at MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH', () => {
-                const longTypes = Array.from({ length: 40 }, (_, i) => {
-                    const prefix = `application/x-${i}-`;
-                    return prefix + 'a'.repeat(MAX_ALLOWED_FILE_TYPE_LENGTH - prefix.length);
-                });
-                const result = normalizeAllowedFileTypes(longTypes);
-                const encoded = result.map((item) => encodeURIComponent(item)).join(',');
+            it('caps actual URLSearchParams serialized length at MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH and keeps shorter later entries', () => {
+                const tildeHeavy = Array.from({ length: 20 }, (_, i) => `${'~'.repeat(100)}-${i}`);
+                const result = normalizeAllowedFileTypes([...tildeHeavy, 'pdf']);
+                const serialized = new URLSearchParams([['x', result.join(',')]])
+                    .toString()
+                    .slice(2);
 
                 expect(result.length).toBeGreaterThan(0);
-                expect(result.length).toBeLessThan(longTypes.length);
-                expect(encoded.length).toBeLessThanOrEqual(MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH);
+                expect(result.length).toBeLessThan(tildeHeavy.length + 1);
+                expect(result).toContain('pdf');
+                expect(serialized.length).toBeLessThanOrEqual(MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH);
             });
         });
 
@@ -348,7 +353,8 @@ describe('#url', () => {
                 expect(normalizeLocale('en&x=1')).toBeUndefined();
                 expect(normalizeLocale('<script>')).toBeUndefined();
                 expect(normalizeLocale('-leading-dash')).toBeUndefined();
-                expect(normalizeLocale('a'.repeat(40))).toBeUndefined();
+                expect(normalizeLocale('a'.repeat(35))).toBe('a'.repeat(35));
+                expect(normalizeLocale('a'.repeat(36))).toBeUndefined();
                 expect(normalizeLocale(null)).toBeUndefined();
             });
         });
