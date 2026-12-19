@@ -24,6 +24,11 @@ export type FilePickerMode = (typeof FILE_PICKER_MODES)[number];
 export const isFilePickerMode = (value: unknown): value is FilePickerMode =>
     typeof value === 'string' && (FILE_PICKER_MODES as readonly string[]).includes(value);
 
+export const FILE_PICKER_VIEWS = ['list', 'grid'] as const;
+export type FilePickerView = (typeof FILE_PICKER_VIEWS)[number];
+export const isFilePickerView = (value: unknown): value is FilePickerView =>
+    typeof value === 'string' && (FILE_PICKER_VIEWS as readonly string[]).includes(value);
+
 export interface FilePickerOptions {
     sessionToken: string;
     containerId?: string;
@@ -34,6 +39,18 @@ export interface FilePickerOptions {
     folderSelectionEnabled?: boolean;
     driveSelectionEnabled?: boolean;
     pickerMode?: FilePickerMode;
+    /** MIME types or semantic categories (e.g. `'docs'`, `'sheets'`, `'slides'`, `'pdf'`, `'images'`, `'folders'`). */
+    allowedFileTypes?: string[];
+    /** Positive integer cap on the number of items that can be selected. */
+    maxItems?: number;
+    /** Default filter to items owned by the connected account. */
+    mineOnly?: boolean;
+    /** Hide the picker header/title bar for compact embeds. */
+    hideTitleBar?: boolean;
+    /** BCP 47-like locale string (e.g. `'en-US'`, `'fr'`). */
+    locale?: string;
+    /** Initial view mode; omitted values default to `'list'` on the server. */
+    defaultView?: FilePickerView;
     onFilesPicked?: (data: {
         files?: File[];
         folders?: Folder[];
@@ -44,3 +61,8 @@ export interface FilePickerOptions {
     onOpen?: () => void;
     onCancel?: () => void;
 }
+
+export type FilePickerUrlOptions = Pick<
+    FilePickerOptions,
+    'allowedFileTypes' | 'maxItems' | 'mineOnly' | 'hideTitleBar' | 'locale' | 'defaultView'
+>;

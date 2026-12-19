@@ -3,11 +3,18 @@ import {
     type File,
     type FilePickerMode,
     type FilePickerOptions,
+    type FilePickerView,
     type Folder,
     isFilePickerMode,
+    isFilePickerView,
 } from './types';
 import { createIFrameInDocument } from './utils/dom';
-import { createUrl } from './utils/url';
+import {
+    createUrl,
+    normalizeAllowedFileTypes,
+    normalizeLocale,
+    normalizeMaxItems,
+} from './utils/url';
 
 export class FilePicker {
     #containerId: string | null;
@@ -24,6 +31,12 @@ export class FilePicker {
     #folderSelectionEnabled = false;
     #driveSelectionEnabled = false;
     #pickerMode?: FilePickerMode;
+    #allowedFileTypes?: string[];
+    #maxItems?: number;
+    #mineOnly?: boolean;
+    #hideTitleBar?: boolean;
+    #locale?: string;
+    #defaultView?: FilePickerView;
     #onFilesPicked: (data: {
         files?: File[];
         folders?: Folder[];
@@ -45,6 +58,12 @@ export class FilePicker {
             folderSelectionEnabled,
             driveSelectionEnabled,
             pickerMode,
+            allowedFileTypes,
+            maxItems,
+            mineOnly,
+            hideTitleBar,
+            locale,
+            defaultView,
             onFilesPicked,
             onClose,
             onOpen,
@@ -67,6 +86,14 @@ export class FilePicker {
         this.#folderSelectionEnabled = folderSelectionEnabled ?? false;
         this.#driveSelectionEnabled = driveSelectionEnabled ?? false;
         this.#pickerMode = isFilePickerMode(pickerMode) ? pickerMode : undefined;
+        const normalizedAllowedFileTypes = normalizeAllowedFileTypes(allowedFileTypes);
+        this.#allowedFileTypes =
+            normalizedAllowedFileTypes.length > 0 ? normalizedAllowedFileTypes : undefined;
+        this.#maxItems = normalizeMaxItems(maxItems);
+        this.#mineOnly = typeof mineOnly === 'boolean' ? mineOnly : undefined;
+        this.#hideTitleBar = typeof hideTitleBar === 'boolean' ? hideTitleBar : undefined;
+        this.#locale = normalizeLocale(locale);
+        this.#defaultView = isFilePickerView(defaultView) ? defaultView : undefined;
         this.#onFilesPicked = onFilesPicked ?? (() => {});
         this.#onClose = onClose ?? (() => {});
         this.#onOpen = onOpen ?? (() => {});
@@ -85,6 +112,26 @@ export class FilePicker {
             throw new Error(error);
         }
 
+        const url = createUrl(
+            `${this.#baseUrl}/embedded/files_picker`,
+            this.#sessionToken,
+            window.origin,
+            this.#fields,
+            this.#apiUrl,
+            this.#showBranding,
+            this.#folderSelectionEnabled,
+            this.#driveSelectionEnabled,
+            this.#pickerMode,
+            {
+                allowedFileTypes: this.#allowedFileTypes,
+                maxItems: this.#maxItems,
+                mineOnly: this.#mineOnly,
+                hideTitleBar: this.#hideTitleBar,
+                locale: this.#locale,
+                defaultView: this.#defaultView,
+            },
+        );
+
         if (!this.#isListenerAttached) {
             this.#win = win;
             win.addEventListener('message', this.#handleMessage);
@@ -100,17 +147,6 @@ export class FilePicker {
             throw new Error(error);
         }
 
-        const url = createUrl(
-            `${this.#baseUrl}/embedded/files_picker`,
-            this.#sessionToken,
-            window.origin,
-            this.#fields,
-            this.#apiUrl,
-            this.#showBranding,
-            this.#folderSelectionEnabled,
-            this.#driveSelectionEnabled,
-            this.#pickerMode,
-        );
         this.#iframe.src = url;
     }
 
