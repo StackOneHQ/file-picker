@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilePicker } from '../filePicker';
-import type { FilePickerMode, FilePickerView } from '../types';
+import type { FilePickerMode } from '../types';
 import { MAX_URL_LENGTH } from '../utils/url';
 
 describe('#FilePicker', () => {
@@ -140,7 +140,6 @@ describe('#FilePicker', () => {
             expect(parsedUrl.searchParams.has('mineOnly')).toBe(false);
             expect(parsedUrl.searchParams.has('hideTitleBar')).toBe(false);
             expect(parsedUrl.searchParams.has('locale')).toBe(false);
-            expect(parsedUrl.searchParams.has('defaultView')).toBe(false);
         });
 
         it('serializes normalized Stage 2 parity options onto the iframe URL', () => {
@@ -152,7 +151,6 @@ describe('#FilePicker', () => {
                 mineOnly: true,
                 hideTitleBar: true,
                 locale: '  en-US  ',
-                defaultView: 'grid',
             });
 
             picker.open();
@@ -164,15 +162,13 @@ describe('#FilePicker', () => {
             expect(parsedUrl.searchParams.get('mineOnly')).toBe('true');
             expect(parsedUrl.searchParams.get('hideTitleBar')).toBe('true');
             expect(parsedUrl.searchParams.get('locale')).toBe('en-US');
-            expect(parsedUrl.searchParams.get('defaultView')).toBe('grid');
         });
 
-        it('serializes mineOnly=false, hideTitleBar=false, and defaultView=list explicitly', () => {
+        it('serializes mineOnly=false and hideTitleBar=false explicitly', () => {
             const picker = new FilePicker({
                 sessionToken: 'test-token',
                 mineOnly: false,
                 hideTitleBar: false,
-                defaultView: 'list',
             });
 
             picker.open();
@@ -180,10 +176,9 @@ describe('#FilePicker', () => {
             const parsedUrl = new URL(mockIFrame.src);
             expect(parsedUrl.searchParams.get('mineOnly')).toBe('false');
             expect(parsedUrl.searchParams.get('hideTitleBar')).toBe('false');
-            expect(parsedUrl.searchParams.get('defaultView')).toBe('list');
         });
 
-        it('omits invalid maxItems, empty allowedFileTypes, blank locale, and invalid defaultView', () => {
+        it('omits invalid maxItems, empty allowedFileTypes, and blank locale', () => {
             for (const invalidMax of [
                 0,
                 -1,
@@ -198,7 +193,6 @@ describe('#FilePicker', () => {
                     allowedFileTypes: ['', '   '],
                     maxItems: invalidMax,
                     locale: '   ',
-                    defaultView: 'masonry' as unknown as FilePickerView,
                 });
 
                 picker.open();
@@ -207,7 +201,6 @@ describe('#FilePicker', () => {
                 expect(parsedUrl.searchParams.has('allowedFileTypes')).toBe(false);
                 expect(parsedUrl.searchParams.has('maxItems')).toBe(false);
                 expect(parsedUrl.searchParams.has('locale')).toBe(false);
-                expect(parsedUrl.searchParams.has('defaultView')).toBe(false);
             }
         });
 

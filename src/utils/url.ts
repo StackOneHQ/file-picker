@@ -1,9 +1,4 @@
-import {
-    type FilePickerMode,
-    type FilePickerUrlOptions,
-    isFilePickerMode,
-    isFilePickerView,
-} from '../types';
+import { type FilePickerMode, type FilePickerUrlOptions, isFilePickerMode } from '../types';
 
 export const MAX_ALLOWED_FILE_TYPES = 50;
 export const MAX_ALLOWED_FILE_TYPE_LENGTH = 128;
@@ -154,10 +149,6 @@ export const createUrl = (
         const normalizedLocale = normalizeLocale(extraOptions.locale);
         if (normalizedLocale !== undefined) {
             url.searchParams.set('locale', normalizedLocale);
-        }
-
-        if (isFilePickerView(extraOptions.defaultView)) {
-            url.searchParams.set('defaultView', extraOptions.defaultView);
         }
     }
 

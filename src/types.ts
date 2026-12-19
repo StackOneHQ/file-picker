@@ -24,11 +24,6 @@ export type FilePickerMode = (typeof FILE_PICKER_MODES)[number];
 export const isFilePickerMode = (value: unknown): value is FilePickerMode =>
     typeof value === 'string' && (FILE_PICKER_MODES as readonly string[]).includes(value);
 
-export const FILE_PICKER_VIEWS = ['list', 'grid'] as const;
-export type FilePickerView = (typeof FILE_PICKER_VIEWS)[number];
-export const isFilePickerView = (value: unknown): value is FilePickerView =>
-    typeof value === 'string' && (FILE_PICKER_VIEWS as readonly string[]).includes(value);
-
 export interface FilePickerOptions {
     sessionToken: string;
     containerId?: string;
@@ -52,8 +47,6 @@ export interface FilePickerOptions {
     hideTitleBar?: boolean;
     /** BCP 47-like locale string (e.g. `'en-US'`, `'fr'`). */
     locale?: string;
-    /** Initial view mode; omitted values default to `'list'` on the server. */
-    defaultView?: FilePickerView;
     onFilesPicked?: (data: {
         files?: File[];
         folders?: Folder[];
@@ -67,5 +60,5 @@ export interface FilePickerOptions {
 
 export type FilePickerUrlOptions = Pick<
     FilePickerOptions,
-    'allowedFileTypes' | 'maxItems' | 'mineOnly' | 'hideTitleBar' | 'locale' | 'defaultView'
+    'allowedFileTypes' | 'maxItems' | 'mineOnly' | 'hideTitleBar' | 'locale'
 >;

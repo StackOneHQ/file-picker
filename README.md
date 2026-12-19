@@ -101,7 +101,6 @@ const filePicker = new FilePicker(options);
 | **mineOnly**      | boolean  | No       | Optional filter to default to items owned by the connected account (supporting unified and native pickers). Omitted when not provided; pass `false` explicitly only to send `mineOnly=false` instead of using the server default. |
 | **hideTitleBar**  | boolean  | No       | Optional flag to hide the picker header/title bar for compact embeds (supporting unified and native pickers). Omitted when not provided; pass `false` explicitly to send `hideTitleBar=false`. |
 | **locale**        | string   | No       | Optional trimmed non-empty BCP 47-like locale string (1-35 chars, e.g. `'en-US'`, `'fr'`). Invalid or oversized values are ignored and omitted. |
-| **defaultView**   | 'list' \| 'grid' | No | Optional initial view mode (`'list'` or `'grid'`). Omitted when not provided (defaults to `'list'` on the server); invalid values are ignored. |
 | **onFilesPicked** | function | No       | Called when files are selected.                                                                                           |
 | **onOpen()**      | function | No       | Called when the file picker is opened.                                                                                    |
 | **onClose()**     | function | No       | Called every time the file picker is closed regardless of whether a file has been picked or not.                          |

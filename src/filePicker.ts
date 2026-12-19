@@ -3,10 +3,8 @@ import {
     type File,
     type FilePickerMode,
     type FilePickerOptions,
-    type FilePickerView,
     type Folder,
     isFilePickerMode,
-    isFilePickerView,
 } from './types';
 import { createIFrameInDocument } from './utils/dom';
 import {
@@ -36,7 +34,6 @@ export class FilePicker {
     #mineOnly?: boolean;
     #hideTitleBar?: boolean;
     #locale?: string;
-    #defaultView?: FilePickerView;
     #onFilesPicked: (data: {
         files?: File[];
         folders?: Folder[];
@@ -63,7 +60,6 @@ export class FilePicker {
             mineOnly,
             hideTitleBar,
             locale,
-            defaultView,
             onFilesPicked,
             onClose,
             onOpen,
@@ -97,7 +93,6 @@ export class FilePicker {
         this.#mineOnly = typeof mineOnly === 'boolean' ? mineOnly : undefined;
         this.#hideTitleBar = typeof hideTitleBar === 'boolean' ? hideTitleBar : undefined;
         this.#locale = normalizeLocale(locale);
-        this.#defaultView = isFilePickerView(defaultView) ? defaultView : undefined;
         this.#onFilesPicked = onFilesPicked ?? (() => {});
         this.#onClose = onClose ?? (() => {});
         this.#onOpen = onOpen ?? (() => {});
@@ -132,7 +127,6 @@ export class FilePicker {
                 mineOnly: this.#mineOnly,
                 hideTitleBar: this.#hideTitleBar,
                 locale: this.#locale,
-                defaultView: this.#defaultView,
             },
         );
 

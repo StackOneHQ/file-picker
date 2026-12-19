@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FilePickerMode, FilePickerView } from '../types';
+import type { FilePickerMode } from '../types';
 import {
     MAX_ALLOWED_FILE_TYPES,
     MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH,
@@ -153,7 +153,6 @@ describe('#url', () => {
                 expect(parsedUrl.searchParams.has('mineOnly')).toBe(false);
                 expect(parsedUrl.searchParams.has('hideTitleBar')).toBe(false);
                 expect(parsedUrl.searchParams.has('locale')).toBe(false);
-                expect(parsedUrl.searchParams.has('defaultView')).toBe(false);
             });
 
             it('serializes all valid parity options together', () => {
@@ -180,7 +179,6 @@ describe('#url', () => {
                             mineOnly: true,
                             hideTitleBar: true,
                             locale: 'en-US',
-                            defaultView: 'grid',
                         },
                     ),
                 );
@@ -193,7 +191,6 @@ describe('#url', () => {
                 expect(parsedUrl.searchParams.get('mineOnly')).toBe('true');
                 expect(parsedUrl.searchParams.get('hideTitleBar')).toBe('true');
                 expect(parsedUrl.searchParams.get('locale')).toBe('en-US');
-                expect(parsedUrl.searchParams.get('defaultView')).toBe('grid');
             });
 
             it('serializes explicit false values for mineOnly and hideTitleBar', () => {
@@ -211,14 +208,12 @@ describe('#url', () => {
                         {
                             mineOnly: false,
                             hideTitleBar: false,
-                            defaultView: 'list',
                         },
                     ),
                 );
 
                 expect(parsedUrl.searchParams.get('mineOnly')).toBe('false');
                 expect(parsedUrl.searchParams.get('hideTitleBar')).toBe('false');
-                expect(parsedUrl.searchParams.get('defaultView')).toBe('list');
             });
 
             it('ignores invalid runtime values for all parity options', () => {
@@ -239,7 +234,6 @@ describe('#url', () => {
                             mineOnly: 'yes' as unknown as boolean,
                             hideTitleBar: 1 as unknown as boolean,
                             locale: 'en<script>',
-                            defaultView: 'cards' as unknown as FilePickerView,
                         },
                     ),
                 );
@@ -249,7 +243,6 @@ describe('#url', () => {
                 expect(parsedUrl.searchParams.has('mineOnly')).toBe(false);
                 expect(parsedUrl.searchParams.has('hideTitleBar')).toBe(false);
                 expect(parsedUrl.searchParams.has('locale')).toBe(false);
-                expect(parsedUrl.searchParams.has('defaultView')).toBe(false);
             });
 
             it('allows URLs up to MAX_URL_LENGTH and throws at MAX_URL_LENGTH + 1', () => {
