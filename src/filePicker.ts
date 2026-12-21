@@ -104,6 +104,11 @@ export class FilePicker {
         if (this.#iframe) {
             return;
         }
+        if (!this.#expectedOrigin) {
+            throw new Error(
+                'Failed to open stackone file picker: baseUrl must be an absolute http(s) URL',
+            );
+        }
         const rootElement = win.document.getElementById(this.#containerId ?? rootElementId);
 
         if (!rootElement) {
@@ -136,7 +141,16 @@ export class FilePicker {
             this.#isListenerAttached = true;
         }
 
-        this.#iframe = createIFrameInDocument(rootElement);
+        try {
+            this.#iframe = createIFrameInDocument(rootElement);
+        } catch (error) {
+            if (this.#isListenerAttached) {
+                (this.#win ?? window).removeEventListener('message', this.#handleMessage);
+                this.#isListenerAttached = false;
+                this.#win = null;
+            }
+            throw error;
+        }
         this.#isOpen = true;
         const contentWindow = this.#iframe.contentWindow;
 
@@ -172,8 +186,8 @@ export class FilePicker {
         this.#onClose?.();
     }
 
-    #closeIfOpen() {
-        if (this.#isOpen) {
+    #closeSessionIfActive(activeFrame: HTMLIFrameElement | null) {
+        if (this.#isOpen && this.#iframe === activeFrame) {
             this.close();
         }
     }
@@ -183,7 +197,8 @@ export class FilePicker {
             return;
         }
 
-        if (this.#iframe?.contentWindow && event.source !== this.#iframe.contentWindow) {
+        const expectedSource = this.#iframe?.contentWindow;
+        if (!expectedSource || event.source !== expectedSource) {
             return;
         }
 
@@ -191,24 +206,34 @@ export class FilePicker {
             return;
         }
 
+        const activeFrame = this.#iframe;
         switch (event.data.type) {
             case 'FILE_PICKER_OPENED':
                 this.#onOpen?.();
                 break;
             case 'FILE_PICKER_CLOSED':
-                this.#closeIfOpen();
+                this.#closeSessionIfActive(activeFrame);
                 break;
             case 'FILE_PICKER_FILES_SELECTED':
-                this.#onFilesPicked(event.data.payload);
-                this.#closeIfOpen();
+                try {
+                    this.#onFilesPicked(event.data.payload);
+                } finally {
+                    this.#closeSessionIfActive(activeFrame);
+                }
                 break;
             case 'FILE_PICKER_CANCELLED':
-                this.#onCancel?.();
-                this.#closeIfOpen();
+                try {
+                    this.#onCancel?.();
+                } finally {
+                    this.#closeSessionIfActive(activeFrame);
+                }
                 break;
             case 'FILE_PICKER_ERROR':
-                this.#onError?.(event.data.payload);
-                this.#closeIfOpen();
+                try {
+                    this.#onError?.(event.data.payload);
+                } finally {
+                    this.#closeSessionIfActive(activeFrame);
+                }
                 break;
         }
     };
