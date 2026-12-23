@@ -370,7 +370,6 @@ describe('#FilePicker adversarial & edge-case suite', () => {
             sessionToken: 'tok-123',
             baseUrl: 'https://app.stackone.com',
             folderSelectionEnabled: true,
-            pickerMode: 'unified',
         });
 
         picker.open(mockWindow as unknown as Window & typeof globalThis);
@@ -379,6 +378,5 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         expect(mockWindow.document.createElement).toHaveBeenCalledTimes(1);
         expect(mockWindow.addEventListener).toHaveBeenCalledTimes(1);
         expect(new URL(mockIFrame.src).searchParams.get('folderSelectionEnabled')).toBe('true');
-        expect(new URL(mockIFrame.src).searchParams.get('pickerMode')).toBe('unified');
     });
 });

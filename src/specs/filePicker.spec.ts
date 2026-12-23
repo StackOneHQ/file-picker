@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilePicker } from '../filePicker';
-import type { FilePickerMode } from '../types';
 import { MAX_URL_LENGTH } from '../utils/url';
 
 describe('#FilePicker', () => {
@@ -76,58 +75,7 @@ describe('#FilePicker', () => {
             vi.unstubAllGlobals();
         });
 
-        it('does not include pickerMode query param when omitted', () => {
-            const picker = new FilePicker({
-                sessionToken: 'test-token',
-            });
-
-            picker.open();
-
-            const parsedUrl = new URL(mockIFrame.src);
-            expect(parsedUrl.pathname).toBe('/embedded/files_picker');
-            expect(parsedUrl.searchParams.has('pickerMode')).toBe(false);
-        });
-
-        it('includes pickerMode=native query param when pickerMode is native', () => {
-            const picker = new FilePicker({
-                sessionToken: 'test-token',
-                pickerMode: 'native',
-            });
-
-            picker.open();
-
-            const parsedUrl = new URL(mockIFrame.src);
-            expect(parsedUrl.pathname).toBe('/embedded/files_picker');
-            expect(parsedUrl.searchParams.get('pickerMode')).toBe('native');
-        });
-
-        it('includes pickerMode=unified query param when pickerMode is unified', () => {
-            const picker = new FilePicker({
-                sessionToken: 'test-token',
-                pickerMode: 'unified',
-            });
-
-            picker.open();
-
-            const parsedUrl = new URL(mockIFrame.src);
-            expect(parsedUrl.pathname).toBe('/embedded/files_picker');
-            expect(parsedUrl.searchParams.get('pickerMode')).toBe('unified');
-        });
-
-        it('ignores invalid pickerMode values and omits query param', () => {
-            const picker = new FilePicker({
-                sessionToken: 'test-token',
-                pickerMode: 'legacy' as unknown as FilePickerMode,
-            });
-
-            picker.open();
-
-            const parsedUrl = new URL(mockIFrame.src);
-            expect(parsedUrl.pathname).toBe('/embedded/files_picker');
-            expect(parsedUrl.searchParams.has('pickerMode')).toBe(false);
-        });
-
-        it('omits all Stage 2 parity query params when not provided', () => {
+        it('omits all parity query params when not provided', () => {
             const picker = new FilePicker({
                 sessionToken: 'test-token',
             });
@@ -142,10 +90,9 @@ describe('#FilePicker', () => {
             expect(parsedUrl.searchParams.has('locale')).toBe(false);
         });
 
-        it('serializes normalized Stage 2 parity options onto the iframe URL', () => {
+        it('serializes normalized parity options onto the iframe URL', () => {
             const picker = new FilePicker({
                 sessionToken: 'test-token',
-                pickerMode: 'native',
                 allowedFileTypes: ['  Docs ', '', 'pdf', 'DOCS', 'application/pdf', '  '],
                 maxItems: 5,
                 mineOnly: true,
@@ -156,7 +103,6 @@ describe('#FilePicker', () => {
             picker.open();
 
             const parsedUrl = new URL(mockIFrame.src);
-            expect(parsedUrl.searchParams.get('pickerMode')).toBe('native');
             expect(parsedUrl.searchParams.get('allowedFileTypes')).toBe('docs,pdf,application/pdf');
             expect(parsedUrl.searchParams.get('maxItems')).toBe('5');
             expect(parsedUrl.searchParams.get('mineOnly')).toBe('true');

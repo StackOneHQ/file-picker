@@ -1,4 +1,4 @@
-import { type FilePickerMode, type FilePickerUrlOptions, isFilePickerMode } from '../types';
+import type { FilePickerUrlOptions } from '../types';
 
 export const MAX_ALLOWED_FILE_TYPES = 50;
 export const MAX_ALLOWED_FILE_TYPE_LENGTH = 128;
@@ -105,7 +105,6 @@ export const createUrl = (
     showBranding?: boolean,
     folderSelectionEnabled?: boolean,
     driveSelectionEnabled?: boolean,
-    pickerMode?: FilePickerMode,
     extraOptions?: FilePickerUrlOptions,
 ) => {
     const url = new URL(baseUrl);
@@ -121,10 +120,6 @@ export const createUrl = (
 
     if (apiUrl && validateApiUrl(apiUrl)) {
         url.searchParams.set('apiUrl', btoa(apiUrl));
-    }
-
-    if (isFilePickerMode(pickerMode)) {
-        url.searchParams.set('pickerMode', pickerMode);
     }
 
     if (extraOptions) {

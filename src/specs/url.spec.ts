@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { FilePickerMode } from '../types';
 import {
     MAX_ALLOWED_FILE_TYPES,
     MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH,
@@ -76,71 +75,7 @@ describe('#url', () => {
             });
         });
 
-        describe('pickerMode parameter', () => {
-            const baseUrl = 'https://example.com';
-            const sessionToken = 'test-token';
-            const origin = 'https://myapp.com';
-
-            it('omits pickerMode when not provided', () => {
-                const url = createUrl(baseUrl, sessionToken, origin);
-                const parsedUrl = new URL(url);
-
-                expect(parsedUrl.searchParams.has('pickerMode')).toBe(false);
-            });
-
-            it('includes pickerMode=native when pickerMode is native', () => {
-                const url = createUrl(
-                    baseUrl,
-                    sessionToken,
-                    origin,
-                    undefined,
-                    undefined,
-                    true,
-                    false,
-                    false,
-                    'native',
-                );
-                const parsedUrl = new URL(url);
-
-                expect(parsedUrl.searchParams.get('pickerMode')).toBe('native');
-            });
-
-            it('includes pickerMode=unified when pickerMode is unified', () => {
-                const url = createUrl(
-                    baseUrl,
-                    sessionToken,
-                    origin,
-                    undefined,
-                    undefined,
-                    true,
-                    false,
-                    false,
-                    'unified',
-                );
-                const parsedUrl = new URL(url);
-
-                expect(parsedUrl.searchParams.get('pickerMode')).toBe('unified');
-            });
-
-            it('omits pickerMode when given an invalid value', () => {
-                const url = createUrl(
-                    baseUrl,
-                    sessionToken,
-                    origin,
-                    undefined,
-                    undefined,
-                    true,
-                    false,
-                    false,
-                    'invalid' as unknown as FilePickerMode,
-                );
-                const parsedUrl = new URL(url);
-
-                expect(parsedUrl.searchParams.has('pickerMode')).toBe(false);
-            });
-        });
-
-        describe('Stage 2 native Google Picker parity options', () => {
+        describe('parity options', () => {
             const baseUrl = 'https://example.com';
             const sessionToken = 'test-token';
             const origin = 'https://myapp.com';
@@ -166,7 +101,6 @@ describe('#url', () => {
                         true,
                         true,
                         false,
-                        'native',
                         {
                             allowedFileTypes: [
                                 'docs',
@@ -183,7 +117,6 @@ describe('#url', () => {
                     ),
                 );
 
-                expect(parsedUrl.searchParams.get('pickerMode')).toBe('native');
                 expect(parsedUrl.searchParams.get('allowedFileTypes')).toBe(
                     'docs,application/pdf,sheets,image/*,folders',
                 );
@@ -204,7 +137,6 @@ describe('#url', () => {
                         true,
                         false,
                         false,
-                        undefined,
                         {
                             mineOnly: false,
                             hideTitleBar: false,
@@ -227,7 +159,6 @@ describe('#url', () => {
                         true,
                         false,
                         false,
-                        undefined,
                         {
                             allowedFileTypes: ['', '   ', 'a,b', 'bad\nvalue'],
                             maxItems: 0,

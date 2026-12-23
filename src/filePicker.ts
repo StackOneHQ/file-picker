@@ -1,11 +1,4 @@
-import {
-    type Drive,
-    type File,
-    type FilePickerMode,
-    type FilePickerOptions,
-    type Folder,
-    isFilePickerMode,
-} from './types';
+import { type Drive, type File, type FilePickerOptions, type Folder } from './types';
 import { createIFrameInDocument } from './utils/dom';
 import {
     createUrl,
@@ -28,7 +21,6 @@ export class FilePicker {
     #fields?: string[];
     #folderSelectionEnabled = false;
     #driveSelectionEnabled = false;
-    #pickerMode?: FilePickerMode;
     #allowedFileTypes?: string[];
     #maxItems?: number;
     #mineOnly?: boolean;
@@ -54,7 +46,6 @@ export class FilePicker {
             showBranding,
             folderSelectionEnabled,
             driveSelectionEnabled,
-            pickerMode,
             allowedFileTypes,
             maxItems,
             mineOnly,
@@ -85,7 +76,6 @@ export class FilePicker {
         this.#showBranding = showBranding ?? true;
         this.#folderSelectionEnabled = folderSelectionEnabled ?? false;
         this.#driveSelectionEnabled = driveSelectionEnabled ?? false;
-        this.#pickerMode = isFilePickerMode(pickerMode) ? pickerMode : undefined;
         const normalizedAllowedFileTypes = normalizeAllowedFileTypes(allowedFileTypes);
         this.#allowedFileTypes =
             normalizedAllowedFileTypes.length > 0 ? normalizedAllowedFileTypes : undefined;
@@ -125,7 +115,6 @@ export class FilePicker {
             this.#showBranding,
             this.#folderSelectionEnabled,
             this.#driveSelectionEnabled,
-            this.#pickerMode,
             {
                 allowedFileTypes: this.#allowedFileTypes,
                 maxItems: this.#maxItems,

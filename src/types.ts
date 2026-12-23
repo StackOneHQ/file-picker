@@ -19,11 +19,6 @@ export type Drive = {
     createdAt?: string;
 };
 
-export const FILE_PICKER_MODES = ['unified', 'native'] as const;
-export type FilePickerMode = (typeof FILE_PICKER_MODES)[number];
-export const isFilePickerMode = (value: unknown): value is FilePickerMode =>
-    typeof value === 'string' && (FILE_PICKER_MODES as readonly string[]).includes(value);
-
 export interface FilePickerOptions {
     sessionToken: string;
     containerId?: string;
@@ -33,7 +28,6 @@ export interface FilePickerOptions {
     showBranding?: boolean;
     folderSelectionEnabled?: boolean;
     driveSelectionEnabled?: boolean;
-    pickerMode?: FilePickerMode;
     /**
      * MIME types or semantic categories (e.g. `'docs'`, `'sheets'`, `'slides'`, `'pdf'`, `'images'`, `'folders'`).
      * Capped at 50 entries, 128 chars per entry, and 2048 URL-encoded chars total; invalid entries (empty, commas, control chars, or unpaired surrogates) are ignored.
