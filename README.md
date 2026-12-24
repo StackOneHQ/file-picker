@@ -90,7 +90,7 @@ const filePicker = new FilePicker(options);
 | ----------------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
 | **sessionToken**  | string   | **Yes**  | API session token created in the backend. The session token allows users to have access to their file picker integration. |
 | **containerId**   | string   | No       | ID of the container element where the file picker will be mounted.                                                        |
-| **baseUrl**       | string   | No       | Which picker instance to connect to. Must be an absolute `https://` URL (`http://` is allowed only for `localhost`, `127.0.0.1`, and `[::1]`). |
+| **baseUrl**       | string   | No       | Which picker instance to connect to. Must be an absolute `https://` URL without query or hash (`http://` is allowed only for `localhost`, `*.localhost`, `127.0.0.1`, and `[::1]`). |
 | **fields**        | string[] | No       | Which fields from the raw picked file will be mapped on the files picked callback.                                        |
 | **showBranding**  | boolean  | No       | Show StackOne footer on the file picker, it is defaulted to true.                                                         |
 | **folderSelectionEnabled**   | boolean  | No       | Enable the selection of folders on the unified and native pickers.                                             |
@@ -106,7 +106,7 @@ const filePicker = new FilePicker(options);
 | **onCancel()**    | function | No       | Called when the file picker is closed without a file being selected.                                                      |
 | **onError()**     | function | No       | Called when the file picker has an error.                                                                                 |
 
-> **Note:** `open()` throws synchronously if `baseUrl` is not an absolute `https://` URL (or `http://` for `localhost`, `127.0.0.1`, or `[::1]`), or if parity options (`allowedFileTypes`, `maxItems`, `mineOnly`, `hideTitleBar`, `locale`) are set and the final embedded picker URL exceeds 8192 characters. `close()` is idempotent and only fires `onClose` when closing an open session.
+> **Note:** `open()` throws synchronously if `baseUrl` is not an absolute `https://` URL without query or hash (or `http://` for `localhost`, `*.localhost`, `127.0.0.1`, or `[::1]`), or if parity options (`allowedFileTypes`, `maxItems`, `mineOnly`, `hideTitleBar`, `locale`) are set and the final embedded picker URL exceeds 8192 characters. If the host removes the iframe from the DOM, the next `open()` tears down the stale session silently (without firing `onClose`) and reopens cleanly. `close()` is idempotent and only fires `onClose` when closing an open session.
 
 ### Callback Data Structure
 When you get the callback from the `onFilesPicked` function, you will receive an object that may contain one or more of the following properties based on what was selected:

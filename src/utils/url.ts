@@ -9,20 +9,28 @@ export const FILE_TYPE_PRESETS = ['docs', 'sheets', 'slides', 'pdf', 'images', '
 
 const FILE_TYPE_PRESET_SET = new Set<string>(FILE_TYPE_PRESETS);
 const MIME_TYPE_PATTERN = /^[a-zA-Z0-9.+_-]+\/(?:\*|[a-zA-Z0-9.+_-]+)$/;
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const isLoopbackHost = (hostname: string): boolean => {
+    const lower = hostname.toLowerCase();
+    return (
+        lower === 'localhost' ||
+        lower.endsWith('.localhost') ||
+        lower === '127.0.0.1' ||
+        lower === '[::1]'
+    );
+};
 
 const LOCALE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$/;
 
 export const resolveExpectedOrigin = (baseUrl: string): string | null => {
     try {
-        const parsed = new URL(baseUrl);
-        if (parsed.origin === 'null') {
+        const parsed = new URL(baseUrl.trim());
+        if (parsed.origin === 'null' || parsed.search || parsed.hash) {
             return null;
         }
         if (parsed.protocol === 'https:') {
             return parsed.origin;
         }
-        if (parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+        if (parsed.protocol === 'http:' && isLoopbackHost(parsed.hostname)) {
             return parsed.origin;
         }
         return null;

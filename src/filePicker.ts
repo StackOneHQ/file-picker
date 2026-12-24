@@ -62,7 +62,7 @@ export class FilePicker {
         this.#containerId = containerId ?? null;
         this.#sessionToken = sessionToken;
         this.#fields = fields;
-        this.#baseUrl = (baseUrl ?? 'https://app.stackone.com').replace(/\/+$/, '');
+        this.#baseUrl = (baseUrl ?? 'https://app.stackone.com').trim().replace(/\/+$/, '');
         this.#expectedOrigin = resolveExpectedOrigin(this.#baseUrl);
         this.#apiUrl = apiUrl ?? 'https://api.stackone.com';
         this.#showBranding = showBranding ?? true;
@@ -92,7 +92,7 @@ export class FilePicker {
         }
         if (!this.#expectedOrigin) {
             throw new Error(
-                'Failed to open stackone file picker: baseUrl must be an absolute https:// URL (or http:// for localhost, 127.0.0.1, or [::1])',
+                'Failed to open stackone file picker: baseUrl must be an absolute https:// URL without query or hash (http:// allowed for localhost, *.localhost, 127.0.0.1, or [::1])',
             );
         }
         const rootElement = win.document.getElementById(this.#containerId ?? rootElementId);

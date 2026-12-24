@@ -107,11 +107,13 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         expect(onOpen).toHaveBeenCalledTimes(1);
     });
 
-    it('refuses to open when baseUrl is non-https, non-loopback http, or produces an opaque origin', () => {
+    it('refuses to open when baseUrl is non-https, non-loopback http, has query/hash, or produces an opaque origin', () => {
         for (const badBaseUrl of [
             'localhost:3000',
             'http://app.stackone.com',
             'http://evil.example.com:8080',
+            'https://app.stackone.com?env=dev',
+            'https://app.stackone.com#section',
             'file:///tmp/picker',
             'data:text/html,hi',
             'javascript:alert(1);//x',
@@ -134,9 +136,21 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         }
     });
 
+    it('trims surrounding whitespace on baseUrl before building iframe URL', () => {
+        const picker = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: '  https://app.stackone.com/  ',
+        });
+
+        picker.open(mockWindow as unknown as Window & typeof globalThis);
+        expect(new URL(mockIFrame.src).pathname).toBe('/embedded/files_picker');
+        picker.close();
+    });
+
     it('accepts http baseUrl for loopback hosts only', () => {
         for (const loopbackUrl of [
             'http://localhost:3000',
+            'http://app.localhost:3000',
             'http://127.0.0.1:3000',
             'http://[::1]:3000',
         ]) {
@@ -291,7 +305,7 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('handles FILE_PICKER_CLOSED, FILE_PICKER_CANCELLED, and FILE_PICKER_ERROR cleanly', () => {
+    it('handles FILE_PICKER_CLOSED, FILE_PICKER_CANCELLED, and FILE_PICKER_ERROR auto-close cleanly', () => {
         const onClose1 = vi.fn();
         const picker1 = new FilePicker({
             sessionToken: 'tok',
@@ -305,16 +319,14 @@ describe('#FilePicker adversarial & edge-case suite', () => {
             data: { type: 'FILE_PICKER_CLOSED' },
         });
         expect(onClose1).toHaveBeenCalledTimes(1);
+        expect(mockIFrame.remove).toHaveBeenCalledTimes(1);
 
         const onCancel = vi.fn();
         const onClose2 = vi.fn();
         const picker2 = new FilePicker({
             sessionToken: 'tok',
             baseUrl: 'https://app.stackone.com',
-            onCancel: () => {
-                onCancel();
-                picker2.close();
-            },
+            onCancel,
             onClose: onClose2,
         });
         picker2.open(mockWindow as unknown as Window & typeof globalThis);
@@ -325,6 +337,7 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         });
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(onClose2).toHaveBeenCalledTimes(1);
+        expect(mockIFrame.remove).toHaveBeenCalledTimes(2);
 
         const onError = vi.fn();
         const onClose3 = vi.fn();
@@ -332,10 +345,7 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         const picker3 = new FilePicker({
             sessionToken: 'tok',
             baseUrl: 'https://app.stackone.com',
-            onError: (e) => {
-                onError(e);
-                picker3.close();
-            },
+            onError,
             onClose: onClose3,
         });
         picker3.open(mockWindow as unknown as Window & typeof globalThis);
@@ -346,6 +356,49 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         });
         expect(onError).toHaveBeenCalledWith(err);
         expect(onClose3).toHaveBeenCalledTimes(1);
+        expect(mockIFrame.remove).toHaveBeenCalledTimes(3);
+    });
+
+    it('still closes iframe and detaches listener when onCancel or onError throws', () => {
+        const onCloseCancel = vi.fn();
+        const picker1 = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+            onCancel: () => {
+                throw new Error('cancel bug');
+            },
+            onClose: onCloseCancel,
+        });
+        picker1.open(mockWindow as unknown as Window & typeof globalThis);
+        expect(() =>
+            emit({
+                origin: 'https://app.stackone.com',
+                source: mockIFrame.contentWindow as unknown as MessageEventSource,
+                data: { type: 'FILE_PICKER_CANCELLED' },
+            }),
+        ).toThrow('cancel bug');
+        expect(onCloseCancel).toHaveBeenCalledTimes(1);
+        expect(listeners).toHaveLength(0);
+
+        const onCloseError = vi.fn();
+        const picker2 = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+            onError: () => {
+                throw new Error('error bug');
+            },
+            onClose: onCloseError,
+        });
+        picker2.open(mockWindow as unknown as Window & typeof globalThis);
+        expect(() =>
+            emit({
+                origin: 'https://app.stackone.com',
+                source: mockIFrame.contentWindow as unknown as MessageEventSource,
+                data: { type: 'FILE_PICKER_ERROR', payload: new Error('boom') },
+            }),
+        ).toThrow('error bug');
+        expect(onCloseError).toHaveBeenCalledTimes(1);
+        expect(listeners).toHaveLength(0);
     });
 
     it('cleans up iframe and listener when contentWindow is missing so open() can be retried', () => {

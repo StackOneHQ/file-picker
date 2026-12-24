@@ -227,9 +227,32 @@ describe('#url', () => {
                 );
             });
 
-            it('warns when a non-empty allowedFileTypes list normalizes to empty', () => {
+            it('warns when allowedFileTypes is invalid/non-array and stays silent for empty array', () => {
                 const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-                const parsedUrl = new URL(
+                for (const badInput of [
+                    ['.pdf', 'docx', '*/*'],
+                    'pdf' as unknown as string[],
+                    null as unknown as string[],
+                ]) {
+                    const parsedUrl = new URL(
+                        createUrl(
+                            baseUrl,
+                            sessionToken,
+                            origin,
+                            undefined,
+                            undefined,
+                            true,
+                            false,
+                            false,
+                            { allowedFileTypes: badInput },
+                        ),
+                    );
+                    expect(parsedUrl.searchParams.has('allowedFileTypes')).toBe(false);
+                }
+                expect(warnSpy).toHaveBeenCalledTimes(3);
+
+                warnSpy.mockClear();
+                const emptyUrl = new URL(
                     createUrl(
                         baseUrl,
                         sessionToken,
@@ -239,12 +262,11 @@ describe('#url', () => {
                         true,
                         false,
                         false,
-                        { allowedFileTypes: ['.pdf', 'docx', '*/*'] },
+                        { allowedFileTypes: [] },
                     ),
                 );
-
-                expect(parsedUrl.searchParams.has('allowedFileTypes')).toBe(false);
-                expect(warnSpy).toHaveBeenCalledTimes(1);
+                expect(emptyUrl.searchParams.has('allowedFileTypes')).toBe(false);
+                expect(warnSpy).not.toHaveBeenCalled();
                 warnSpy.mockRestore();
             });
         });
@@ -256,17 +278,25 @@ describe('#url', () => {
         });
 
         describe('.resolveExpectedOrigin', () => {
-            it('accepts https URLs and http loopback URLs only', () => {
+            it('accepts https URLs without query/hash and http loopback URLs only', () => {
                 expect(resolveExpectedOrigin('https://app.stackone.com')).toBe(
+                    'https://app.stackone.com',
+                );
+                expect(resolveExpectedOrigin('  https://app.stackone.com/subpath/  ')).toBe(
                     'https://app.stackone.com',
                 );
                 expect(resolveExpectedOrigin('http://localhost:3000/path')).toBe(
                     'http://localhost:3000',
                 );
+                expect(resolveExpectedOrigin('http://app.localhost:3000')).toBe(
+                    'http://app.localhost:3000',
+                );
                 expect(resolveExpectedOrigin('http://127.0.0.1:8080')).toBe(
                     'http://127.0.0.1:8080',
                 );
                 expect(resolveExpectedOrigin('http://[::1]:3000')).toBe('http://[::1]:3000');
+                expect(resolveExpectedOrigin('https://app.stackone.com?env=dev')).toBeNull();
+                expect(resolveExpectedOrigin('https://app.stackone.com#section')).toBeNull();
                 expect(resolveExpectedOrigin('http://app.stackone.com')).toBeNull();
                 expect(resolveExpectedOrigin('http://evil.example.com')).toBeNull();
                 expect(resolveExpectedOrigin('file:///tmp/picker')).toBeNull();
