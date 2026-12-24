@@ -1,2 +1,7 @@
 export { FilePicker } from './filePicker';
-export type { File, Folder, Drive, FilePickerOptions } from './types';
+export type {
+    Drive,
+    File,
+    FilePickerOptions,
+    Folder,
+} from './types';
