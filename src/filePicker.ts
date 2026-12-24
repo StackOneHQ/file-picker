@@ -5,6 +5,8 @@ import {
     normalizeAllowedFileTypes,
     normalizeLocale,
     normalizeMaxItems,
+    resolveExpectedOrigin,
+    warnIfAllowedFileTypesDropped,
 } from './utils/url';
 
 export class FilePicker {
@@ -61,22 +63,13 @@ export class FilePicker {
         this.#sessionToken = sessionToken;
         this.#fields = fields;
         this.#baseUrl = (baseUrl ?? 'https://app.stackone.com').replace(/\/+$/, '');
-        this.#expectedOrigin = (() => {
-            try {
-                const parsed = new URL(this.#baseUrl);
-                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-                    return null;
-                }
-                return parsed.origin === 'null' ? null : parsed.origin;
-            } catch {
-                return null;
-            }
-        })();
+        this.#expectedOrigin = resolveExpectedOrigin(this.#baseUrl);
         this.#apiUrl = apiUrl ?? 'https://api.stackone.com';
         this.#showBranding = showBranding ?? true;
         this.#folderSelectionEnabled = folderSelectionEnabled ?? false;
         this.#driveSelectionEnabled = driveSelectionEnabled ?? false;
         const normalizedAllowedFileTypes = normalizeAllowedFileTypes(allowedFileTypes);
+        warnIfAllowedFileTypesDropped(allowedFileTypes, normalizedAllowedFileTypes);
         this.#allowedFileTypes =
             normalizedAllowedFileTypes.length > 0 ? normalizedAllowedFileTypes : undefined;
         this.#maxItems = normalizeMaxItems(maxItems);
@@ -92,11 +85,14 @@ export class FilePicker {
 
     open(win = window, rootElementId = 'root') {
         if (this.#iframe) {
-            return;
+            if (this.#iframe.isConnected !== false) {
+                return;
+            }
+            this.#teardown();
         }
         if (!this.#expectedOrigin) {
             throw new Error(
-                'Failed to open stackone file picker: baseUrl must be an absolute http(s) URL',
+                'Failed to open stackone file picker: baseUrl must be an absolute https:// URL (or http:// for localhost, 127.0.0.1, or [::1])',
             );
         }
         const rootElement = win.document.getElementById(this.#containerId ?? rootElementId);
@@ -133,25 +129,14 @@ export class FilePicker {
         try {
             this.#iframe = createIFrameInDocument(rootElement);
         } catch (error) {
-            if (this.#isListenerAttached) {
-                (this.#win ?? window).removeEventListener('message', this.#handleMessage);
-                this.#isListenerAttached = false;
-                this.#win = null;
-            }
+            this.#teardown();
             throw error;
         }
         this.#isOpen = true;
         const contentWindow = this.#iframe.contentWindow;
 
         if (!contentWindow) {
-            this.#iframe.remove();
-            this.#iframe = null;
-            if (this.#isListenerAttached) {
-                (this.#win ?? window).removeEventListener('message', this.#handleMessage);
-                this.#isListenerAttached = false;
-                this.#win = null;
-            }
-            this.#isOpen = false;
+            this.#teardown();
             const error = 'Failed to open stackone file picker: iframe content window not found';
             throw new Error(error);
         }
@@ -160,6 +145,15 @@ export class FilePicker {
     }
 
     close() {
+        if (!this.#isOpen) {
+            return;
+        }
+
+        this.#teardown();
+        this.#onClose?.();
+    }
+
+    #teardown() {
         if (this.#iframe) {
             this.#iframe.remove();
             this.#iframe = null;
@@ -172,7 +166,6 @@ export class FilePicker {
         }
 
         this.#isOpen = false;
-        this.#onClose?.();
     }
 
     #closeSessionIfActive(activeFrame: HTMLIFrameElement | null) {

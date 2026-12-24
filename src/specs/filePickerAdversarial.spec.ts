@@ -6,11 +6,16 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         id: string;
         name: string;
         style: Record<string, string>;
+        isConnected: boolean;
         contentWindow: Record<string, never>;
         src: string;
         remove: ReturnType<typeof vi.fn>;
     };
     let listeners: Array<(event: MessageEvent) => void>;
+    let mockRootElement: {
+        style: { position: string };
+        appendChild: ReturnType<typeof vi.fn>;
+    };
     let mockWindow: {
         document: {
             getElementById: ReturnType<typeof vi.fn>;
@@ -27,11 +32,12 @@ describe('#FilePicker adversarial & edge-case suite', () => {
             id: '',
             name: '',
             style: {},
+            isConnected: true,
             contentWindow: {},
             src: '',
             remove: vi.fn(),
         };
-        const mockRootElement = {
+        mockRootElement = {
             style: { position: 'relative' },
             appendChild: vi.fn(),
         };
@@ -101,9 +107,11 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         expect(onOpen).toHaveBeenCalledTimes(1);
     });
 
-    it('refuses to open when baseUrl is non-http(s) or produces an opaque origin', () => {
+    it('refuses to open when baseUrl is non-https, non-loopback http, or produces an opaque origin', () => {
         for (const badBaseUrl of [
             'localhost:3000',
+            'http://app.stackone.com',
+            'http://evil.example.com:8080',
             'file:///tmp/picker',
             'data:text/html,hi',
             'javascript:alert(1);//x',
@@ -118,11 +126,29 @@ describe('#FilePicker adversarial & edge-case suite', () => {
             });
 
             expect(() => picker.open(mockWindow as unknown as Window & typeof globalThis)).toThrow(
-                /baseUrl must be an absolute http\(s\) URL/,
+                /baseUrl must be an absolute https:\/\/ URL/,
             );
             expect(mockWindow.document.createElement).not.toHaveBeenCalled();
             expect(mockWindow.addEventListener).not.toHaveBeenCalled();
             expect(onFilesPicked).not.toHaveBeenCalled();
+        }
+    });
+
+    it('accepts http baseUrl for loopback hosts only', () => {
+        for (const loopbackUrl of [
+            'http://localhost:3000',
+            'http://127.0.0.1:3000',
+            'http://[::1]:3000',
+        ]) {
+            const picker = new FilePicker({
+                sessionToken: 'tok',
+                baseUrl: loopbackUrl,
+            });
+
+            expect(() =>
+                picker.open(mockWindow as unknown as Window & typeof globalThis),
+            ).not.toThrow();
+            picker.close();
         }
     });
 
@@ -138,7 +164,7 @@ describe('#FilePicker adversarial & edge-case suite', () => {
         mockIFrame.contentWindow = null as unknown as Record<string, never>;
         emit({
             origin: 'https://app.stackone.com',
-            source: {} as unknown as MessageEventSource,
+            source: null,
             data: { type: 'FILE_PICKER_FILES_SELECTED', payload: { files: [{ id: '1' }] } },
         });
         expect(onFilesPicked).not.toHaveBeenCalled();
@@ -363,6 +389,77 @@ describe('#FilePicker adversarial & edge-case suite', () => {
 
         expect(customWin.removeEventListener).toHaveBeenCalledTimes(1);
         expect(globalWindow.removeEventListener).not.toHaveBeenCalled();
+    });
+
+    it('cleans up listener and propagates error when createIFrameInDocument throws so open() can be retried', () => {
+        mockRootElement.appendChild.mockImplementationOnce(() => {
+            throw new Error('dom failure');
+        });
+        const picker = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+        });
+
+        expect(() => picker.open(mockWindow as unknown as Window & typeof globalThis)).toThrow(
+            'dom failure',
+        );
+        expect(mockWindow.removeEventListener).toHaveBeenCalledTimes(1);
+        expect(listeners).toHaveLength(0);
+
+        expect(() =>
+            picker.open(mockWindow as unknown as Window & typeof globalThis),
+        ).not.toThrow();
+        expect(listeners).toHaveLength(1);
+    });
+
+    it('reopens cleanly without firing onClose when the existing iframe was detached from the DOM', () => {
+        const secondIFrame = {
+            ...mockIFrame,
+            isConnected: true,
+            contentWindow: {},
+            src: '',
+            remove: vi.fn(),
+        };
+        mockWindow.document.createElement
+            .mockReturnValueOnce(mockIFrame)
+            .mockReturnValueOnce(secondIFrame);
+
+        const onClose = vi.fn();
+        const picker = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+            onClose,
+        });
+
+        picker.open(mockWindow as unknown as Window & typeof globalThis);
+        mockIFrame.isConnected = false;
+
+        picker.open(mockWindow as unknown as Window & typeof globalThis);
+
+        expect(mockIFrame.remove).toHaveBeenCalledTimes(1);
+        expect(mockWindow.removeEventListener).toHaveBeenCalledTimes(1);
+        expect(onClose).not.toHaveBeenCalled();
+        expect(listeners).toHaveLength(1);
+        expect(secondIFrame.src).toContain('/embedded/files_picker');
+    });
+
+    it('does not recurse or fire onClose twice when onClose calls picker.close()', () => {
+        const onClose = vi.fn();
+        const ref: { picker?: FilePicker } = {};
+        const picker = new FilePicker({
+            sessionToken: 'tok',
+            baseUrl: 'https://app.stackone.com',
+            onClose: () => {
+                onClose();
+                ref.picker?.close();
+            },
+        });
+        ref.picker = picker;
+
+        picker.open(mockWindow as unknown as Window & typeof globalThis);
+        picker.close();
+
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it('ignores repeated open() calls while already open and preserves query params', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     MAX_ALLOWED_FILE_TYPES,
     MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH,
@@ -8,6 +8,7 @@ import {
     normalizeAllowedFileTypes,
     normalizeLocale,
     normalizeMaxItems,
+    resolveExpectedOrigin,
 } from '../utils/url';
 
 describe('#url', () => {
@@ -176,20 +177,103 @@ describe('#url', () => {
                 expect(parsedUrl.searchParams.has('locale')).toBe(false);
             });
 
-            it('allows URLs up to MAX_URL_LENGTH and throws at MAX_URL_LENGTH + 1', () => {
-                const baseline = createUrl(baseUrl, '', origin);
+            it('allows URLs up to MAX_URL_LENGTH and throws at MAX_URL_LENGTH + 1 when parity options are set', () => {
+                const baseline = createUrl(
+                    baseUrl,
+                    '',
+                    origin,
+                    undefined,
+                    undefined,
+                    true,
+                    false,
+                    false,
+                    { maxItems: 1 },
+                );
                 const exactFitToken = 'x'.repeat(MAX_URL_LENGTH - baseline.length);
-                expect(createUrl(baseUrl, exactFitToken, origin)).toHaveLength(MAX_URL_LENGTH);
+                expect(
+                    createUrl(
+                        baseUrl,
+                        exactFitToken,
+                        origin,
+                        undefined,
+                        undefined,
+                        true,
+                        false,
+                        false,
+                        { maxItems: 1 },
+                    ),
+                ).toHaveLength(MAX_URL_LENGTH);
 
                 const overflowToken = `${exactFitToken}x`;
-                expect(() => createUrl(baseUrl, overflowToken, origin)).toThrow(
-                    /exceeds maximum allowed length/,
+                expect(() =>
+                    createUrl(
+                        baseUrl,
+                        overflowToken,
+                        origin,
+                        undefined,
+                        undefined,
+                        true,
+                        false,
+                        false,
+                        { maxItems: 1 },
+                    ),
+                ).toThrow(/exceeds maximum allowed length/);
+            });
+
+            it('does not throw over MAX_URL_LENGTH when no parity options are set', () => {
+                const longToken = 'x'.repeat(MAX_URL_LENGTH);
+                expect(createUrl(baseUrl, longToken, origin).length).toBeGreaterThan(
+                    MAX_URL_LENGTH,
                 );
+            });
+
+            it('warns when a non-empty allowedFileTypes list normalizes to empty', () => {
+                const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+                const parsedUrl = new URL(
+                    createUrl(
+                        baseUrl,
+                        sessionToken,
+                        origin,
+                        undefined,
+                        undefined,
+                        true,
+                        false,
+                        false,
+                        { allowedFileTypes: ['.pdf', 'docx', '*/*'] },
+                    ),
+                );
+
+                expect(parsedUrl.searchParams.has('allowedFileTypes')).toBe(false);
+                expect(warnSpy).toHaveBeenCalledTimes(1);
+                warnSpy.mockRestore();
             });
         });
     });
 
     describe('normalization helpers', () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        describe('.resolveExpectedOrigin', () => {
+            it('accepts https URLs and http loopback URLs only', () => {
+                expect(resolveExpectedOrigin('https://app.stackone.com')).toBe(
+                    'https://app.stackone.com',
+                );
+                expect(resolveExpectedOrigin('http://localhost:3000/path')).toBe(
+                    'http://localhost:3000',
+                );
+                expect(resolveExpectedOrigin('http://127.0.0.1:8080')).toBe(
+                    'http://127.0.0.1:8080',
+                );
+                expect(resolveExpectedOrigin('http://[::1]:3000')).toBe('http://[::1]:3000');
+                expect(resolveExpectedOrigin('http://app.stackone.com')).toBeNull();
+                expect(resolveExpectedOrigin('http://evil.example.com')).toBeNull();
+                expect(resolveExpectedOrigin('file:///tmp/picker')).toBeNull();
+                expect(resolveExpectedOrigin('not-a-url')).toBeNull();
+            });
+        });
+
         describe('.normalizeAllowedFileTypes', () => {
             it('trims, lowercases, dedupes in order, and drops invalid entries', () => {
                 const result = normalizeAllowedFileTypes([
@@ -200,17 +284,21 @@ describe('#url', () => {
                     'docs',
                     'application/pdf',
                     'APPLICATION/PDF',
+                    'image/*',
+                    '.pdf',
+                    'docx',
+                    '*/*',
                     'slides,sheets',
                     'bad\u0000type',
                     'bad\u007ftype',
                     '\uD83D',
                     'bad\uDC00surrogate',
                     123 as unknown as string,
-                    'a'.repeat(MAX_ALLOWED_FILE_TYPE_LENGTH + 1),
+                    `application/${'a'.repeat(MAX_ALLOWED_FILE_TYPE_LENGTH)}`,
                     'images',
                 ]);
 
-                expect(result).toEqual(['docs', 'pdf', 'application/pdf', 'images']);
+                expect(result).toEqual(['docs', 'pdf', 'application/pdf', 'image/*', 'images']);
             });
 
             it('returns empty array for non-array input', () => {
@@ -219,23 +307,31 @@ describe('#url', () => {
             });
 
             it('caps total number of entries at MAX_ALLOWED_FILE_TYPES', () => {
-                const many = Array.from({ length: MAX_ALLOWED_FILE_TYPES + 25 }, (_, i) => `t${i}`);
+                const many = Array.from(
+                    { length: MAX_ALLOWED_FILE_TYPES + 25 },
+                    (_, i) => `application/x-type-${i}`,
+                );
                 const result = normalizeAllowedFileTypes(many);
 
                 expect(result).toHaveLength(MAX_ALLOWED_FILE_TYPES);
-                expect(result[0]).toBe('t0');
-                expect(result[result.length - 1]).toBe(`t${MAX_ALLOWED_FILE_TYPES - 1}`);
+                expect(result[0]).toBe('application/x-type-0');
+                expect(result[result.length - 1]).toBe(
+                    `application/x-type-${MAX_ALLOWED_FILE_TYPES - 1}`,
+                );
             });
 
             it('caps actual URLSearchParams serialized length at MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH and keeps shorter later entries', () => {
-                const tildeHeavy = Array.from({ length: 20 }, (_, i) => `${'~'.repeat(100)}-${i}`);
-                const result = normalizeAllowedFileTypes([...tildeHeavy, 'pdf']);
+                const plusHeavy = Array.from(
+                    { length: 20 },
+                    (_, i) => `application/${'+'.repeat(90)}-${i}`,
+                );
+                const result = normalizeAllowedFileTypes([...plusHeavy, 'pdf']);
                 const serialized = new URLSearchParams([['x', result.join(',')]])
                     .toString()
                     .slice(2);
 
                 expect(result.length).toBeGreaterThan(0);
-                expect(result.length).toBeLessThan(tildeHeavy.length + 1);
+                expect(result.length).toBeLessThan(plusHeavy.length + 1);
                 expect(result).toContain('pdf');
                 expect(serialized.length).toBeLessThanOrEqual(MAX_ALLOWED_FILE_TYPES_PARAM_LENGTH);
             });

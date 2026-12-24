@@ -29,13 +29,15 @@ export interface FilePickerOptions {
     folderSelectionEnabled?: boolean;
     driveSelectionEnabled?: boolean;
     /**
-     * MIME types or semantic categories (e.g. `'docs'`, `'sheets'`, `'slides'`, `'pdf'`, `'images'`, `'folders'`).
-     * Capped at 50 entries, 128 chars per entry, and 2048 URL-encoded chars total; invalid entries (empty, commas, control chars, or unpaired surrogates) are ignored.
+     * MIME types (matching `type/subtype` or `type/*`) or semantic categories (`'docs'`, `'sheets'`, `'slides'`, `'pdf'`, `'images'`, `'folders'`).
+     * Honored by supporting (unified / non-native) pickers.
+     * Capped at 50 entries, 128 chars per entry, and 2048 URL-encoded chars total; invalid entries are ignored.
+     * If a non-empty list yields no valid entries, the filter is omitted (fails open) with a console warning.
      */
     allowedFileTypes?: string[];
-    /** Positive integer cap on the number of items that can be selected. */
+    /** Positive integer cap on the number of items that can be selected. Honored by supporting (unified / non-native) pickers; not enforced by native provider pickers. */
     maxItems?: number;
-    /** Default filter to items owned by the connected account. */
+    /** Default filter to items owned by the connected account. Honored by supporting (unified / non-native) pickers. */
     mineOnly?: boolean;
     /** Hide the picker header/title bar for compact embeds. */
     hideTitleBar?: boolean;
