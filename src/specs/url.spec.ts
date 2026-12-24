@@ -296,7 +296,10 @@ describe('#url', () => {
                 );
                 expect(resolveExpectedOrigin('http://[::1]:3000')).toBe('http://[::1]:3000');
                 expect(resolveExpectedOrigin('https://app.stackone.com?env=dev')).toBeNull();
+                expect(resolveExpectedOrigin('https://app.stackone.com?')).toBeNull();
                 expect(resolveExpectedOrigin('https://app.stackone.com#section')).toBeNull();
+                expect(resolveExpectedOrigin('https://app.stackone.com/#')).toBeNull();
+                expect(resolveExpectedOrigin('https://app.stackone.com/#/')).toBeNull();
                 expect(resolveExpectedOrigin('http://app.stackone.com')).toBeNull();
                 expect(resolveExpectedOrigin('http://evil.example.com')).toBeNull();
                 expect(resolveExpectedOrigin('file:///tmp/picker')).toBeNull();

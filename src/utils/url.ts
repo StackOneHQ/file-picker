@@ -22,8 +22,12 @@ const isLoopbackHost = (hostname: string): boolean => {
 const LOCALE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$/;
 
 export const resolveExpectedOrigin = (baseUrl: string): string | null => {
+    const trimmed = baseUrl.trim();
+    if (trimmed.includes('?') || trimmed.includes('#')) {
+        return null;
+    }
     try {
-        const parsed = new URL(baseUrl.trim());
+        const parsed = new URL(trimmed);
         if (parsed.origin === 'null' || parsed.search || parsed.hash) {
             return null;
         }
@@ -50,34 +54,6 @@ export const warnIfAllowedFileTypesDropped = (raw: unknown, normalized: string[]
     }
 };
 
-const hasControlChars = (value: string): boolean => {
-    for (let i = 0; i < value.length; i++) {
-        const code = value.charCodeAt(i);
-        if (code <= 0x1f || code === 0x7f) {
-            return true;
-        }
-    }
-    return false;
-};
-
-const hasLoneSurrogate = (value: string): boolean => {
-    for (let i = 0; i < value.length; i++) {
-        const code = value.charCodeAt(i);
-        if (code >= 0xd800 && code <= 0xdbff) {
-            const next = value.charCodeAt(i + 1);
-            if (next >= 0xdc00 && next <= 0xdfff) {
-                i++;
-                continue;
-            }
-            return true;
-        }
-        if (code >= 0xdc00 && code <= 0xdfff) {
-            return true;
-        }
-    }
-    return false;
-};
-
 const serializedQueryValueLength = (value: string): number =>
     new URLSearchParams([['x', value]]).toString().length - 2;
 
@@ -101,9 +77,6 @@ export const normalizeAllowedFileTypes = (allowedFileTypes: unknown): string[] =
         if (
             normalized.length === 0 ||
             normalized.length > MAX_ALLOWED_FILE_TYPE_LENGTH ||
-            normalized.includes(',') ||
-            hasControlChars(normalized) ||
-            hasLoneSurrogate(normalized) ||
             (!FILE_TYPE_PRESET_SET.has(normalized) && !MIME_TYPE_PATTERN.test(normalized)) ||
             seen.has(normalized)
         ) {
