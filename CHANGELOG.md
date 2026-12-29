@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/StackOneHQ/file-picker/compare/file-picker-v0.7.1...file-picker-v0.8.0) (2026-12-29)
+
+
+### Features
+
+* add picker parity options and harden iframe lifecycle ([#60](https://github.com/StackOneHQ/file-picker/issues/60)) ([cfb5600](https://github.com/StackOneHQ/file-picker/commit/cfb56004b507a42c07ec7c3a25774a4aaea7f808))
+
 ## [0.7.1](https://github.com/StackOneHQ/file-picker/compare/file-picker-v0.7.0...file-picker-v0.7.1) (2025-09-03)
 
 
